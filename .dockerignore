@@ -11,3 +11,7 @@ __pycache__
 test_*.py
 README.md
 evidencias
+docs
+scripts
+render.yaml
+docker-compose.yml
