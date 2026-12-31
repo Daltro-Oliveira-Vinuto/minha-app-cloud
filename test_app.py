@@ -12,7 +12,7 @@ def test_health_responde_ok_com_o_meu_id(client):
     resp = client.get("/health")
     assert resp.status_code == 200
     assert resp.get_json()["status"] == "ok"
-    assert resp.get_json()["aluno_id"] == "aluno-0000"
+    assert resp.get_json()["aluno_id"] == "aluno-6993"
 
 
 def test_put_valido_devolve_200(client):
