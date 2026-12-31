@@ -1,0 +1,59 @@
+# Pipeline completo: simulador -> fila -> consumidor -> banco -> API
+name: vigia-sala-a1
+
+x-app: &app
+  image: minha-app-cloud:6993-v2
+  build: .
+
+services:
+  fila:
+    image: rabbitmq:4.1-alpine
+    hostname: fila
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  banco:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      # Sem senha porque o banco local só existe na rede interna do Compose e não abre porta.
+      # O banco da nuvem tem senha, que chega por DATABASE_URL e nunca é gravada em arquivo.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app -h 127.0.0.1"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  api:
+    <<: *app
+    container_name: api-6993
+    ports: ["8080:8080"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://app@banco:5432/app}
+    depends_on:
+      banco: {condition: service_healthy}
+
+  consumidor:
+    <<: *app
+    container_name: consumidor-6993
+    command: ["python3", "consumidor.py"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://app@banco:5432/app}
+      AMQP_HOST: fila
+    restart: on-failure
+    depends_on:
+      fila: {condition: service_healthy}
+      banco: {condition: service_healthy}
+
+  # Só roda quando chamado: docker compose run --rm simulador
+  simulador:
+    <<: *app
+    command: ["python3", "simulador_iot.py"]
+    profiles: ["ferramentas"]
+    environment:
+      AMQP_HOST: fila

@@ -14,3 +14,29 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt pytest==9.2.0
       - run: pytest -v
+
+  # Os testes acima trocam o banco e a fila por dublês; este sobe os de verdade
+  validar-pipeline:
+    needs: validar-api
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/testar_pipeline.sh
+
+  publicar-imagem:
+    needs: validar-pipeline
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Entrar no registry com o token temporário do próprio Actions
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Publicar com a versão e com o commit, sem latest
+        run: |
+          IMAGEM="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build -t "$IMAGEM:6993-v2" -t "$IMAGEM:6993-${GITHUB_SHA::7}" .
+          docker push "$IMAGEM:6993-v2"
+          docker push "$IMAGEM:6993-${GITHUB_SHA::7}"

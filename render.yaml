@@ -1,0 +1,15 @@
+# Blueprint do Render: descreve a publicação da API em nuvem
+services:
+  - type: web
+    name: minha-app-cloud-6993
+    runtime: docker
+    plan: free
+    region: virginia              # mesma costa do banco: cada consulta atravessa menos rede
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass  # só publica o que passou no GitHub Actions
+    buildFilter:
+      ignoredPaths: ["docs/**", "evidencias/**", "README.md"]
+    envVars:
+      - key: DATABASE_URL
+        sync: false                # o valor é digitado no painel e não fica no repositório

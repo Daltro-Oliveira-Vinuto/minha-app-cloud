@@ -1,1 +1,8 @@
 flask==3.1.3
+gunicorn==27.0.1
+psycopg[binary]==3.3.11
+pika==1.5.2
+# a mesma versão que gerou o modelo.joblib: outra poderia ler o arquivo errado
+scikit-learn==1.6.1
+numpy==2.2.6
+joblib==1.6.0
