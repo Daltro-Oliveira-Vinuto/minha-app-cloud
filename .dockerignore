@@ -1,0 +1,13 @@
+# nada disto precisa estar na imagem
+.git
+.github
+venv
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+.env.*
+test_*.py
+README.md
+evidencias
